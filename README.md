@@ -156,4 +156,4 @@ src/test/java/com/oceanfish/
 
 ## 7. 分支说明
 
-本前端实现位于 `develop_cer` 分支，`main` 保留最初的 HelloWorld 示例提交。开发分支包含完整的 Swing 工程、自检和截图。
+本前端实现已合并到 `main`；`develop_cer` 保留为前端开发分支。两个分支均包含完整的 Swing 工程、自检和截图。
