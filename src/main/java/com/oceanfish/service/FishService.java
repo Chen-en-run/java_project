@@ -17,10 +17,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
 
 /**
  * 本地工作区的业务门面：文件、CRUD、备份、批注和操作记录。
@@ -82,10 +79,6 @@ public final class FishService {
         return List.copyOf(fish);
     }
 
-    public List<Comment> comments() {
-        return List.copyOf(comments);
-    }
-
     public List<Comment> commentsFor(String fishId) {
         return comments.stream().filter(comment -> comment.fishId().equals(fishId)).toList();
     }
@@ -135,10 +128,6 @@ public final class FishService {
         log("保存", path.getFileName().toString());
     }
 
-    public void export(Path target) throws IOException {
-        export(target, fish);
-    }
-
     /**
      * 导出“当前显示结果”，而不是完整工作数据；不改变当前编辑文件。
      */
@@ -170,18 +159,6 @@ public final class FishService {
         return safety;
     }
 
-    public Optional<Path> latestBackup() throws IOException {
-        if (!Files.isDirectory(backupDir)) {
-            return Optional.empty();
-        }
-        try (var stream = Files.list(backupDir)) {
-            return stream
-                    .filter(file -> file.getFileName().toString().startsWith("fish-backup-"))
-                    .filter(file -> file.getFileName().toString().endsWith(".csv"))
-                    .max(Comparator.comparing(file -> file.getFileName().toString()));
-        }
-    }
-
     public Path backupDirectory() {
         return backupDir;
     }
@@ -194,11 +171,11 @@ public final class FishService {
     }
 
     public void update(String originalId, Fish draft) throws ValidationException {
-        FishValidator.validate(fish, draft, originalId);
         int index = indexOf(originalId);
         if (index < 0) {
             throw new ValidationException(List.of("找不到要修改的记录：" + originalId));
         }
+        FishValidator.validate(fish, draft, originalId);
         Fish old = fish.get(index);
         fish.set(index, draft);
         dirty = true;
@@ -215,16 +192,16 @@ public final class FishService {
         log("删除", removed.id() + " " + removed.chineseName());
     }
 
-    public Comment addComment(String fishId, String text) throws IOException {
+    public Comment addComment(String fishId, String text) throws IOException, ValidationException {
         if (indexOf(fishId) < 0) {
-            throw new IOException("找不到鱼类记录：" + fishId);
+            throw new ValidationException(List.of("找不到鱼类记录：" + fishId));
         }
         String trimmed = text == null ? "" : text.trim();
         if (trimmed.isEmpty()) {
-            throw new IOException("批注内容不能为空");
+            throw new ValidationException(List.of("批注内容不能为空"));
         }
         if (trimmed.length() > 1000) {
-            throw new IOException("批注不能超过 1000 个字符");
+            throw new ValidationException(List.of("批注不能超过 1000 个字符"));
         }
         Comment comment = Comment.create(fishId, currentUser.displayName(), currentUser.role().label(), trimmed);
         comments.add(comment);

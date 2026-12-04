@@ -42,7 +42,6 @@ public final class FishClient implements Closeable {
     private Thread receiver;
     private volatile boolean connected;
     private volatile boolean closing;
-    private String nickname;
 
     public FishClient(Listener listener) {
         this.listener = listener;
@@ -59,7 +58,7 @@ public final class FishClient implements Closeable {
         if (port < 1 || port > 65535) {
             throw new IOException("端口必须在 1–65535 之间");
         }
-        this.nickname = sanitize(nickname, "访客");
+        String safeNickname = sanitize(nickname, "访客");
         closing = false;
 
         Socket candidate = new Socket();
@@ -72,7 +71,7 @@ public final class FishClient implements Closeable {
             BufferedWriter candidateWriter = new BufferedWriter(
                     new OutputStreamWriter(candidate.getOutputStream(), StandardCharsets.UTF_8));
 
-            writeLine(candidateWriter, Protocol.encode("HELLO", this.nickname, sanitize(roleLabel, "访客")));
+            writeLine(candidateWriter, Protocol.encode("HELLO", safeNickname, sanitize(roleLabel, "访客")));
             String line = candidateReader.readLine();
             if (line == null) {
                 throw new IOException("服务器关闭了连接");
@@ -194,10 +193,6 @@ public final class FishClient implements Closeable {
 
     public boolean isConnected() {
         return connected;
-    }
-
-    public String nickname() {
-        return nickname;
     }
 
     private void send(String line) throws IOException {

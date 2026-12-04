@@ -15,13 +15,11 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -30,6 +28,7 @@ import java.util.function.Function;
  * 两鱼对比：逐字段对照并高亮差异，满足“选择两个鱼类进行对比”的要求。
  */
 public final class CompareDialog extends JDialog {
+    private static final long serialVersionUID = 1L;
     private static final Color DIFF_BG = new Color(0xFFF8E7);
     private static final Color HEADER_BG = new Color(0xEAF3F5);
     private static final List<Field> FIELDS = List.of(
@@ -130,10 +129,10 @@ public final class CompareDialog extends JDialog {
         names.setOpaque(false);
         names.setLayout(new javax.swing.BoxLayout(names, javax.swing.BoxLayout.Y_AXIS));
         JLabel name = new JLabel(fish.chineseName());
-        name.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 21));
+        name.setFont(Theme.FONT_DISPLAY);
         name.setForeground(Theme.NAVY);
         JLabel scientific = new JLabel(fish.scientificName());
-        scientific.setFont(new Font("Microsoft YaHei UI", Font.ITALIC, 13));
+        scientific.setFont(Theme.FONT_ITALIC);
         scientific.setForeground(Theme.MUTED);
         JLabel meta = Theme.muted(fish.id() + " · " + fish.family() + " · " + fish.habitat()
                 + " · 最大体长 " + fish.lengthValue());
@@ -190,9 +189,9 @@ public final class CompareDialog extends JDialog {
         JPanel row = new JPanel(new GridBagLayout());
         row.setBackground(HEADER_BG);
         row.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.LINE));
-        addCell(row, 0, 0.18, label("字段", true, Theme.NAVY), false);
-        addCell(row, 1, 0.41, label(first.chineseName() + "（A）", true, Theme.NAVY), false);
-        addCell(row, 2, 0.41, label(second.chineseName() + "（B）", true, Theme.NAVY), false);
+        addCell(row, 0, 0.18, label("字段", true, Theme.NAVY));
+        addCell(row, 1, 0.41, label(first.chineseName() + "（A）", true, Theme.NAVY));
+        addCell(row, 2, 0.41, label(second.chineseName() + "（B）", true, Theme.NAVY));
         return row;
     }
 
@@ -201,14 +200,13 @@ public final class CompareDialog extends JDialog {
         row.setBackground(different ? DIFF_BG : Color.WHITE);
         row.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0xEEF3F5)));
         addCell(row, 0, 0.18, label(field.label(), true,
-                different ? new Color(0x9A6A12) : Theme.TEXT), different);
-        addCell(row, 1, 0.41, valueArea(left, field.longText()), different);
-        addCell(row, 2, 0.41, valueArea(right, field.longText()), different);
+                different ? new Color(0x9A6A12) : Theme.TEXT));
+        addCell(row, 1, 0.41, valueArea(left, field.longText()));
+        addCell(row, 2, 0.41, valueArea(right, field.longText()));
         return row;
     }
 
-    private void addCell(JPanel row, int column, double weight, java.awt.Component component,
-                         boolean different) {
+    private void addCell(JPanel row, int column, double weight, java.awt.Component component) {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = column;
         gbc.gridy = 0;

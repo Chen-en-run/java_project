@@ -25,14 +25,16 @@ import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * 新增/修改共用表单。保存前同时做格式校验和唯一性校验。
  */
 public final class FishFormDialog extends JDialog {
+    private static final long serialVersionUID = 1L;
+
     private final Fish existing;
     private final List<Fish> allFish;
     private final JTextField idField = Theme.textField(18);
@@ -51,8 +53,8 @@ public final class FishFormDialog extends JDialog {
                 ModalityType.APPLICATION_MODAL);
         this.existing = existing;
         this.allFish = List.copyOf(allFish);
-        this.familyBox = Theme.comboBox(distinct("family"));
-        this.habitatBox = Theme.comboBox(distinct("habitat"));
+        this.familyBox = Theme.comboBox(distinct(Fish::family, "石首鱼科"));
+        this.habitatBox = Theme.comboBox(distinct(Fish::habitat, "近岸"));
         buildUi();
         fillValues();
         pack();
@@ -61,16 +63,16 @@ public final class FishFormDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    private String[] distinct(String field) {
+    private String[] distinct(Function<Fish, String> getter, String fallback) {
         LinkedHashSet<String> values = new LinkedHashSet<>();
         for (Fish fish : allFish) {
-            String value = "family".equals(field) ? fish.family() : fish.habitat();
+            String value = getter.apply(fish);
             if (!value.isBlank()) {
                 values.add(value);
             }
         }
         if (values.isEmpty()) {
-            values.add("family".equals(field) ? "石首鱼科" : "近岸");
+            values.add(fallback);
         }
         return values.toArray(String[]::new);
     }

@@ -6,7 +6,7 @@ import javax.imageio.ImageIO;
 import javax.swing.JPanel;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Font;
+import java.awt.Dimension;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -24,20 +24,20 @@ import java.nio.file.Path;
  * 照片页：优先加载 photos/编号.png，没有照片时绘制一张可辨识的示意图，避免空白面板。
  */
 public final class PhotoPanel extends JPanel {
+    private static final long serialVersionUID = 1L;
+
     private Fish fish;
     private BufferedImage image;
-    private String loadedId = "";
 
     public PhotoPanel() {
         setOpaque(true);
         setBackground(Color.WHITE);
-        setPreferredSize(new java.awt.Dimension(420, 320));
+        setPreferredSize(new Dimension(420, 320));
     }
 
     public void setFish(Fish fish) {
         this.fish = fish;
         this.image = null;
-        this.loadedId = fish == null ? "" : fish.id();
         if (fish != null) {
             for (String extension : new String[]{"png", "jpg", "jpeg"}) {
                 Path path = Path.of("photos", fish.id() + "." + extension);
@@ -184,11 +184,11 @@ public final class PhotoPanel extends JPanel {
         g2.setColor(new Color(255, 255, 255, 220));
         g2.fillOval(eyeX - 2, eyeY - 3, 2, 2);
 
-        g2.setColor(new Color(0xFFFFFF));
-        g2.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 22));
+        g2.setColor(Color.WHITE);
+        g2.setFont(Theme.FONT_DISPLAY);
         drawCentered(g2, fish.chineseName(), width, height - 58);
         g2.setColor(Theme.MUTED);
-        g2.setFont(new Font("Microsoft YaHei UI", Font.ITALIC, 12));
+        g2.setFont(Theme.FONT_ITALIC_SMALL);
         drawCentered(g2, fish.scientificName(), width, height - 36);
 
         g2.setColor(new Color(255, 255, 255, 120));

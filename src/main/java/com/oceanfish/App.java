@@ -6,7 +6,6 @@ import com.oceanfish.ui.LoginDialog;
 import com.oceanfish.ui.MainFrame;
 import com.oceanfish.ui.Theme;
 
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import java.awt.GraphicsEnvironment;
 import java.io.IOException;

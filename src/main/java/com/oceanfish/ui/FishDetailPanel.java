@@ -3,6 +3,7 @@ package com.oceanfish.ui;
 import com.oceanfish.model.Comment;
 import com.oceanfish.model.Fish;
 import com.oceanfish.service.FishService;
+import com.oceanfish.service.ValidationException;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -14,7 +15,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -34,6 +34,8 @@ import java.util.List;
  * 右侧详情：资料 / 照片 / 批注。批注是独立文件，不破坏标准八列。
  */
 public final class FishDetailPanel extends JPanel {
+    private static final long serialVersionUID = 1L;
+
     private final FishService service;
     private final Runnable onCommentAdded;
     private final CardLayout cards = new CardLayout();
@@ -77,7 +79,7 @@ public final class FishDetailPanel extends JPanel {
         center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
         center.setBorder(BorderFactory.createEmptyBorder(100, 40, 40, 40));
         JLabel mark = new JLabel("◌");
-        mark.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 54));
+        mark.setFont(Theme.FONT_TITLE.deriveFont(Font.PLAIN, 54f));
         mark.setForeground(new Color(0xC5D8DC));
         mark.setAlignmentX(CENTER_ALIGNMENT);
         JLabel title = new JLabel("选择一条鱼类查看详情");
@@ -120,9 +122,9 @@ public final class FishDetailPanel extends JPanel {
         JPanel names = new JPanel();
         names.setOpaque(false);
         names.setLayout(new BoxLayout(names, BoxLayout.Y_AXIS));
-        nameLabel.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 26));
+        nameLabel.setFont(Theme.FONT_HERO);
         nameLabel.setForeground(Theme.NAVY);
-        scientificLabel.setFont(new Font("Microsoft YaHei UI", Font.ITALIC, 14));
+        scientificLabel.setFont(Theme.FONT_ITALIC);
         scientificLabel.setForeground(Theme.MUTED);
         names.add(nameLabel);
         names.add(Box.createVerticalStrut(2));
@@ -142,7 +144,7 @@ public final class FishDetailPanel extends JPanel {
         length.setLayout(new BoxLayout(length, BoxLayout.Y_AXIS));
         JLabel caption = Theme.muted("最大体长");
         caption.setAlignmentX(RIGHT_ALIGNMENT);
-        lengthValue.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 26));
+        lengthValue.setFont(Theme.FONT_HERO);
         lengthValue.setForeground(Theme.TEAL);
         lengthValue.setAlignmentX(RIGHT_ALIGNMENT);
         length.add(caption);
@@ -269,8 +271,8 @@ public final class FishDetailPanel extends JPanel {
         nameLabel.setText(fish.chineseName());
         scientificLabel.setText(fish.scientificName());
         idTag.setText("编号 " + fish.id());
-        familyTag.setText(fish.family());
-        habitatTag.setText(fish.habitat());
+        familyTag.setText("所属科 " + fish.family());
+        habitatTag.setText("生境 " + fish.habitat());
         lengthValue.setText(fish.lengthValue());
         idValue.setText(fish.id());
         familyValue.setText(fish.family());
@@ -290,10 +292,6 @@ public final class FishDetailPanel extends JPanel {
         photoPanel.setFish(fish);
         refreshComments();
         tabs.setSelectedIndex(0);
-    }
-
-    public Fish selectedFish() {
-        return fish;
     }
 
     private void refreshComments() {
@@ -341,7 +339,7 @@ public final class FishDetailPanel extends JPanel {
             if (onCommentAdded != null) {
                 onCommentAdded.run();
             }
-        } catch (IOException ex) {
+        } catch (ValidationException | IOException ex) {
             Theme.showError(this, "批注保存失败", ex.getMessage());
         }
     }

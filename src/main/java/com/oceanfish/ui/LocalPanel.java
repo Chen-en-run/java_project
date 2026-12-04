@@ -28,7 +28,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -48,6 +47,7 @@ import java.util.TreeSet;
  * 本地资料页：左侧表格定位、右侧详情、顶部组合查询与排序、底部文件操作。
  */
 public final class LocalPanel extends JPanel {
+    private static final long serialVersionUID = 1L;
     private static final String ALL_FAMILY = "全部科";
     private static final String ALL_HABITAT = "全部生境";
     private static final String[] SORT_KEYS = {
@@ -311,12 +311,9 @@ public final class LocalPanel extends JPanel {
      * 重新读取筛选选项并刷新表格，保留尽量合理的当前选中项。
      */
     public void refreshAll() {
-        String selectedId = selectedFish() == null ? null : selectedFish().id();
+        Fish selected = selectedFish();
         refreshFilterOptions();
-        applyFilters(selectedId);
-        if (service.isDirty()) {
-            notifyChanged();
-        }
+        applyFilters(selected == null ? null : selected.id());
     }
 
     private void refreshFilterOptions() {
@@ -345,7 +342,8 @@ public final class LocalPanel extends JPanel {
     }
 
     private void applyFilters() {
-        applyFilters(selectedFish() == null ? null : selectedFish().id());
+        Fish selected = selectedFish();
+        applyFilters(selected == null ? null : selected.id());
     }
 
     private void applyFilters(String preferredId) {
@@ -704,12 +702,7 @@ public final class LocalPanel extends JPanel {
     }
 
     private Fish selectedFish() {
-        int row = table.getSelectedRow();
-        if (row < 0) {
-            // 多选时 getSelectedRow 可能返回 -1？取 lead 选择
-            row = table.getSelectionModel().getLeadSelectionIndex();
-        }
-        return tableModel.get(row);
+        return tableModel.get(table.getSelectedRow());
     }
 
     private JFileChooser csvChooser(String title, Path start) {

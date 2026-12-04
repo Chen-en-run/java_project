@@ -37,10 +37,6 @@ public record Fish(
         return maxLengthCm == null ? "未知" : String.format(Locale.ROOT, "%.1f", maxLengthCm);
     }
 
-    public String lengthWithUnit() {
-        return maxLengthCm == null ? "未知" : String.format(Locale.ROOT, "%.1f cm", maxLengthCm);
-    }
-
     public String displayName() {
         if (!chineseName.isBlank()) {
             return chineseName;

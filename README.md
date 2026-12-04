@@ -106,7 +106,7 @@ F0001,大黄鱼,Larimichthys crocea,石首鱼科,近岸,80.0,分布于西北太�
 - 备份目录 `data/backups`，文件名 `fish-backup-yyyyMMdd-HHmmss-SSS.csv`；恢复会先把当前资料自动备份，再载入所选备份。
 - 批注存放在 `data/comments.csv`，操作日志存放在 `data/audit.csv`；两者独立于标准八列，避免破坏文件格式。
 - 服务器共享数据使用同样的八列 CSV，通过 Base64 放入 DATA 消息传输。
-- 照片可选：把图片命名为 `照片目录/<编号>.png`（也支持 `.jpg/.jpeg`）放到工作目录下的 `photos/`；没有照片时界面绘制占位图。
+- 照片可选：把图片命名为 `<编号>.png`（也支持 `.jpg/.jpeg`）放到工作目录下的 `photos/`；没有照片时界面绘制占位图。
 
 ## 4. 代码结构
 
@@ -139,7 +139,7 @@ src/test/java/com/oceanfish/
 ## 5. 设计说明
 
 - **Swing 组件与布局**：`JFrame` + `JMenuBar` + `JSplitPane` + `JTabbedPane` + `JPanel`，配合 `BorderLayout`、`FlowLayout`、`GridBagLayout`、`BoxLayout` 和 `CardLayout`；表格使用 `JTable` + 自定义 `AbstractTableModel`。
-- **事件**：按钮 `ActionListener`、表格选择/双击、输入框 260ms 防抖、快捷键（Ctrl+F/S/O/N/E、Ctrl+Shift+A、Ctrl+T、Ctrl+1/2/3、Delete、Enter）。
+- **事件**：按钮 `ActionListener`、表格选择/双击、输入框 260ms 防抖、快捷键（Ctrl+F/S/O/N/E、Ctrl+Shift+A、Ctrl+T、Ctrl+1/2/3；管理员另有 Ctrl+4 操作日志，Delete、Enter）。
 - **自绘**：`Theme.GradientPanel`、`BrandMark`、`Avatar`、`PhotoPanel` 使用 Java2D 绘制，避免依赖图片资源。
 - **角色权限**：`Role` 枚举集中定义 `canEditData/canDeleteData/canBackup/canRestore/canViewLogs`；主窗口、菜单、工具栏、资料页三处共同约束，避免只藏按钮不校验。
 - **数据一致性**：服务层是唯一修改入口；所有增删改、打开、保存、备份、恢复、批注、导出都会写审计日志。CSV 写入使用同目录临时文件再 `ATOMIC_MOVE`，避免半写文件。

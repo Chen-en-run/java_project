@@ -3,7 +3,6 @@ package com.oceanfish.ui;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -25,7 +24,6 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.List;
 
 /**
  * 统一的轻量视觉规范：深海蓝 + 青绿色 + 沙金色，避免每个页面各写一套颜色。
@@ -47,9 +45,17 @@ public final class Theme {
 
     public static final Font FONT = new Font("Microsoft YaHei UI", Font.PLAIN, 14);
     public static final Font FONT_SMALL = new Font("Microsoft YaHei UI", Font.PLAIN, 12);
+    public static final Font FONT_SMALL_BOLD = new Font("Microsoft YaHei UI", Font.BOLD, 12);
     public static final Font FONT_BOLD = new Font("Microsoft YaHei UI", Font.BOLD, 14);
+    public static final Font FONT_ITALIC = new Font("Microsoft YaHei UI", Font.ITALIC, 13);
+    public static final Font FONT_ITALIC_SMALL = new Font("Microsoft YaHei UI", Font.ITALIC, 12);
     public static final Font FONT_TITLE = new Font("Microsoft YaHei UI", Font.BOLD, 24);
     public static final Font FONT_SECTION = new Font("Microsoft YaHei UI", Font.BOLD, 17);
+    public static final Font FONT_DISPLAY = new Font("Microsoft YaHei UI", Font.BOLD, 21);
+    public static final Font FONT_HERO = new Font("Microsoft YaHei UI", Font.BOLD, 26);
+    public static final Font FONT_STAT = new Font("Microsoft YaHei UI", Font.BOLD, 34);
+    public static final Font FONT_BRAND = new Font("Microsoft YaHei UI", Font.BOLD, 23);
+    public static final Font FONT_AVATAR = new Font("Microsoft YaHei UI", Font.BOLD, 15);
     public static final Font FONT_MONO = new Font("Consolas", Font.PLAIN, 12);
 
     private Theme() {
@@ -159,26 +165,11 @@ public final class Theme {
         return panel;
     }
 
-    public static JLabel title(String text) {
-        JLabel label = new JLabel(text);
-        label.setFont(FONT_SECTION);
-        label.setForeground(NAVY);
-        return label;
-    }
-
     public static JLabel muted(String text) {
         JLabel label = new JLabel(text);
         label.setFont(FONT_SMALL);
         label.setForeground(MUTED);
         return label;
-    }
-
-    public static JScrollPane scroll(Component view) {
-        JScrollPane pane = new JScrollPane(view);
-        pane.setBorder(BorderFactory.createLineBorder(LINE));
-        pane.getViewport().setBackground(Color.WHITE);
-        pane.getVerticalScrollBar().setUnitIncrement(18);
-        return pane;
     }
 
     public static void styleTable(JTable table) {
@@ -201,28 +192,35 @@ public final class Theme {
     }
 
     public static void showError(Component parent, String title, String message) {
-        JTextArea area = new JTextArea(message == null ? "" : message);
-        area.setEditable(false);
-        area.setLineWrap(true);
-        area.setWrapStyleWord(true);
-        area.setFont(FONT);
-        area.setBackground(new Color(0xFBECEE));
-        area.setForeground(TEXT);
-        area.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        area.setSize(430, Math.min(240, 40 + area.getLineCount() * 22));
-        JOptionPane.showMessageDialog(parent, area, title, JOptionPane.ERROR_MESSAGE);
+        showMessage(parent, title, message, JOptionPane.ERROR_MESSAGE, new Color(0xFBECEE));
     }
 
     public static void showInfo(Component parent, String title, String message) {
-        JTextArea area = new JTextArea(message == null ? "" : message);
+        showMessage(parent, title, message, JOptionPane.INFORMATION_MESSAGE, Color.WHITE);
+    }
+
+    private static void showMessage(Component parent, String title, String message, int type, Color background) {
+        String text = message == null ? "" : message;
+        JTextArea area = new JTextArea(text);
         area.setEditable(false);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
         area.setFont(FONT);
-        area.setOpaque(false);
-        area.setBorder(null);
-        area.setSize(430, Math.min(260, 40 + area.getLineCount() * 22));
-        JOptionPane.showMessageDialog(parent, area, title, JOptionPane.INFORMATION_MESSAGE);
+        area.setBackground(background);
+        area.setForeground(TEXT);
+        area.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+        int explicitLines = Math.max(1, (int) text.lines().count());
+        int wrappedLines = text.length() / 52;
+        int rows = Math.max(2, Math.min(12, explicitLines + wrappedLines));
+        area.setRows(rows);
+        area.setColumns(44);
+
+        JScrollPane scroll = new JScrollPane(area);
+        scroll.setBorder(null);
+        scroll.getViewport().setBackground(background);
+        scroll.setPreferredSize(new Dimension(500, Math.min(320, 46 + rows * 20)));
+        JOptionPane.showMessageDialog(parent, scroll, title, type);
     }
 
     public static boolean confirm(Component parent, String title, String message) {
@@ -230,28 +228,17 @@ public final class Theme {
                 JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
     }
 
-    public static JPanel row(int gap) {
-        JPanel panel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, gap, 0));
-        panel.setOpaque(false);
-        return panel;
-    }
-
     public static String html(String text) {
         return "<html>" + text.replace("&", "&amp;").replace("<", "&lt;")
                 .replace(">", "&gt;").replace("\n", "<br>") + "</html>";
     }
 
-    public static String joinLines(List<String> lines) {
-        return String.join("\n", lines);
-    }
-
     public static final class StripedRenderer extends DefaultTableCellRenderer {
-        private int row;
+        private static final long serialVersionUID = 1L;
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean selected,
                                                        boolean focused, int row, int column) {
-            this.row = row;
             Component component = super.getTableCellRendererComponent(
                     table, value, selected, focused, row, column);
             setBorder(BorderFactory.createCompoundBorder(
@@ -263,16 +250,14 @@ public final class Theme {
             }
             return component;
         }
-
-        public int row() {
-            return row;
-        }
     }
 
     /**
      * 顶部深色渐变栏，单独绘制以避免依赖第三方 UI 库。
      */
     public static final class GradientPanel extends JPanel {
+        private static final long serialVersionUID = 1L;
+
         public GradientPanel() {
             setOpaque(false);
         }

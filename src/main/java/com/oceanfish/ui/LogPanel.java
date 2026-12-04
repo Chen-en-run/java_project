@@ -12,7 +12,6 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
@@ -24,6 +23,8 @@ import java.util.Locale;
  * 客户端操作记录。服务端日志位于 data/server.log，二者共同满足“可追溯”要求。
  */
 public final class LogPanel extends JPanel {
+    private static final long serialVersionUID = 1L;
+
     private final FishService service;
     private final DefaultTableModel model = new DefaultTableModel(
             new Object[]{"时间", "用户", "操作", "详情"}, 0) {

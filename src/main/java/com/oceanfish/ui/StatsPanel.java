@@ -3,8 +3,7 @@ package com.oceanfish.ui;
 import com.oceanfish.model.Stats;
 
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -13,15 +12,16 @@ import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridLayout;
+import java.util.List;
 
 /**
  * 分类统计页。统计永远由完整工作数据生成，与当前查询结果无关。
  */
 public final class StatsPanel extends JPanel {
+    private static final long serialVersionUID = 1L;
+
     private final JLabel totalValue = bigValue();
     private final JLabel familyValue = bigValue();
     private final JLabel habitatValue = bigValue();
@@ -92,7 +92,7 @@ public final class StatsPanel extends JPanel {
         return wrap(split);
     }
 
-    private JPanel wrap(javax.swing.JComponent component) {
+    private JPanel wrap(JComponent component) {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setOpaque(false);
         panel.add(component, BorderLayout.CENTER);
@@ -125,7 +125,7 @@ public final class StatsPanel extends JPanel {
         fill(habitatModel, stats.byHabitat());
     }
 
-    private void fill(DefaultTableModel model, java.util.List<Stats.Count> counts) {
+    private void fill(DefaultTableModel model, List<Stats.Count> counts) {
         model.setRowCount(0);
         for (Stats.Count count : counts) {
             model.addRow(new Object[]{count.name(), count.count()});
@@ -134,13 +134,15 @@ public final class StatsPanel extends JPanel {
 
     private static JLabel bigValue() {
         JLabel label = new JLabel("0");
-        label.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 34));
+        label.setFont(Theme.FONT_STAT);
         label.setForeground(Theme.NAVY);
         return label;
     }
 
     private static DefaultTableModel tableModel() {
         return new DefaultTableModel(new Object[]{"分类", "条目数"}, 0) {
+            private static final long serialVersionUID = 1L;
+
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;

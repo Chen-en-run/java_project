@@ -27,6 +27,7 @@ import java.util.Map;
  * 角色登录。课程演示使用固定账号，正式系统可替换为服务端认证。
  */
 public final class LoginDialog extends JDialog {
+    private static final long serialVersionUID = 1L;
     private static final Map<String, Account> ACCOUNTS = Map.of(
             "admin", new Account("admin123", new User("admin", "管理员", Role.ADMIN)),
             "editor", new Account("editor123", new User("editor", "编辑员", Role.EDITOR)),

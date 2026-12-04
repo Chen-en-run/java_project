@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class FishTableModel extends AbstractTableModel {
+    private static final long serialVersionUID = 1L;
     private static final String[] COLUMNS = {
             "编号", "中文名", "学名", "所属科", "主要生境", "最大体长(cm)"
     };

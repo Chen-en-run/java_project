@@ -23,7 +23,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.io.IOException;
@@ -33,12 +32,14 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 小组协作页：连接演示服务器、查看共享资料、刷新、下载、群聊和服务端日志。
  */
 public final class CollabPanel extends JPanel {
+    private static final long serialVersionUID = 1L;
     private static final DateTimeFormatter CHAT_TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private final FishService service;
@@ -242,6 +243,11 @@ public final class CollabPanel extends JPanel {
             Theme.showError(this, "端口错误", "端口必须是 1–65535 之间的整数。");
             return;
         }
+        if (port < 1 || port > 65535) {
+            connecting.set(false);
+            Theme.showError(this, "端口错误", "端口必须在 1–65535 之间。");
+            return;
+        }
         String host = hostField.getText().trim();
         String nick = nickField.getText().trim();
         if (host.isEmpty()) {
@@ -321,7 +327,7 @@ public final class CollabPanel extends JPanel {
             return;
         }
         Path target = chooser.getSelectedFile().toPath().toAbsolutePath().normalize();
-        if (!target.getFileName().toString().toLowerCase().endsWith(".csv")) {
+        if (!target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".csv")) {
             target = target.resolveSibling(target.getFileName() + ".csv");
         }
         Path current = service.path();
@@ -392,11 +398,10 @@ public final class CollabPanel extends JPanel {
         if (connected) {
             statusLabel.setText("● 已连接");
             statusLabel.setForeground(Theme.SUCCESS);
-        } else if (statusLabel.getText().startsWith("● 正在连接")) {
-            // 保留连接中状态
-        } else if (statusLabel.getText().startsWith("● 连接失败")) {
-            // 保留失败状态
-        } else {
+            return;
+        }
+        String current = statusLabel.getText();
+        if (!current.startsWith("● 正在连接") && !current.startsWith("● 连接失败")) {
             statusLabel.setText("● 未连接");
             statusLabel.setForeground(Theme.MUTED);
         }
@@ -421,7 +426,8 @@ public final class CollabPanel extends JPanel {
     }
 
     private void showServerLog() {
-        Path log = Path.of("data", "server.log");
+        Path log = Path.of(System.getProperty("oceanfish.data", "data"))
+                .toAbsolutePath().resolve("server.log");
         if (!Files.exists(log)) {
             Theme.showInfo(this, "服务器日志", "还没有服务器日志。\n\n启动演示服务器后，"
                     + "连接、聊天和刷新记录会写入：\n" + log.toAbsolutePath());
@@ -472,6 +478,7 @@ public final class CollabPanel extends JPanel {
             onEdt(() -> {
                 connecting.set(false);
                 client = null;
+                pendingDownload = null;
                 setConnectedState(false);
                 statusLabel.setText("● 未连接");
                 statusLabel.setForeground(Theme.MUTED);

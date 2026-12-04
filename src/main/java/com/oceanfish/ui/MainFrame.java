@@ -17,33 +17,33 @@ import javax.swing.JSeparator;
 import javax.swing.JTabbedPane;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.nio.file.Path;
 
 /**
- * 主窗口：顶部品牌栏 + 文件工具栏 + 三个工作页 + 底部状态栏。
+ * 主窗口：顶部品牌栏 + 文件工具栏 + 工作页 + 底部状态栏。
  */
 public final class MainFrame extends JFrame {
+    private static final long serialVersionUID = 1L;
+
     private final FishService service;
     private final User user;
     private final Runnable onLogout;
+    private final boolean canViewLogs;
 
     private final LocalPanel localPanel;
     private final CollabPanel collabPanel;
+    private final StatsPanel statsPanel;
     private final LogPanel logPanel;
     private final JTabbedPane tabs = new JTabbedPane();
 
@@ -57,12 +57,14 @@ public final class MainFrame extends JFrame {
         this.service = service;
         this.user = user;
         this.onLogout = onLogout;
+        this.canViewLogs = user.role().canViewLogs();
         service.setCurrentUser(user);
 
         // 构造 LocalPanel 时会触发一次 onChanged；此时 localPanel 字段尚未赋值，需容错。
         this.localPanel = new LocalPanel(service, user, this::onLocalChanged);
         this.collabPanel = new CollabPanel(service, user);
-        this.logPanel = new LogPanel(service);
+        this.statsPanel = new StatsPanel();
+        this.logPanel = canViewLogs ? new LogPanel(service) : null;
 
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         setMinimumSize(new Dimension(1120, 720));
@@ -76,7 +78,10 @@ public final class MainFrame extends JFrame {
                 exitApplication();
             }
         });
-        logPanel.refresh();
+        if (logPanel != null) {
+            logPanel.refresh();
+        }
+        refreshStats();
         refreshStatusBar();
     }
 
@@ -106,10 +111,10 @@ public final class MainFrame extends JFrame {
         words.setOpaque(false);
         words.setLayout(new BoxLayout(words, BoxLayout.Y_AXIS));
         JLabel title = new JLabel("海洋鱼类信息管理系统");
-        title.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 23));
+        title.setFont(Theme.FONT_BRAND);
         title.setForeground(Color.WHITE);
         JLabel subtitle = new JLabel("Ocean Fish Information System  ·  Java Swing 前端");
-        subtitle.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 12));
+        subtitle.setFont(Theme.FONT_SMALL);
         subtitle.setForeground(new Color(0xC9DFE6));
         words.add(title);
         words.add(Box.createVerticalStrut(2));
@@ -140,17 +145,17 @@ public final class MainFrame extends JFrame {
         names.add(role);
         area.add(names);
 
-        JButton logout = new JButton("退出登录");
-        logout.setFont(Theme.FONT_SMALL);
-        logout.setForeground(Color.WHITE);
-        logout.setContentAreaFilled(false);
-        logout.setFocusPainted(false);
-        logout.setBorder(BorderFactory.createCompoundBorder(
+        JButton logoutButton = new JButton("退出登录");
+        logoutButton.setFont(Theme.FONT_SMALL);
+        logoutButton.setForeground(Color.WHITE);
+        logoutButton.setContentAreaFilled(false);
+        logoutButton.setFocusPainted(false);
+        logoutButton.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(255, 255, 255, 80), 1, true),
                 BorderFactory.createEmptyBorder(6, 10, 6, 10)));
-        logout.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        logout.addActionListener(event -> logout());
-        area.add(logout);
+        logoutButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        logoutButton.addActionListener(event -> logout());
+        area.add(logoutButton);
         return area;
     }
 
@@ -180,7 +185,7 @@ public final class MainFrame extends JFrame {
         JLabel hint = Theme.muted("标准八列 CSV · 本地保存");
         right.add(hint);
         JButton collab = Theme.primaryButton("小组协作");
-        collab.addActionListener(event -> openTab(1));
+        collab.addActionListener(event -> openTab("小组协作"));
         right.add(collab);
         toolbar.add(right, BorderLayout.EAST);
         return toolbar;
@@ -208,9 +213,14 @@ public final class MainFrame extends JFrame {
         tabs.setBorder(BorderFactory.createEmptyBorder(8, 14, 0, 14));
         tabs.addTab("本地资料", localPanel);
         tabs.addTab("小组协作", collabPanel);
-        tabs.addTab("操作日志", logPanel);
+        tabs.addTab("分类统计", statsPanel);
+        if (canViewLogs) {
+            tabs.addTab("操作日志", logPanel);
+        }
         tabs.addChangeListener(event -> {
-            if (tabs.getSelectedIndex() == 2) {
+            if (tabs.getSelectedComponent() == statsPanel) {
+                refreshStats();
+            } else if (canViewLogs && tabs.getSelectedComponent() == logPanel) {
                 logPanel.refresh();
             }
             refreshStatusBar();
@@ -263,6 +273,8 @@ public final class MainFrame extends JFrame {
         file.add(exit);
 
         JMenu data = new JMenu("资料");
+        data.add(menuItem("搜索资料", KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK,
+                localPanel::focusSearch, true));
         data.add(menuItem("新增资料…", KeyEvent.VK_A,
                 InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK, localPanel::addFish, canEdit));
         data.add(menuItem("修改选中资料…", 0, 0, localPanel::editSelected, canEdit));
@@ -273,11 +285,15 @@ public final class MainFrame extends JFrame {
 
         JMenu view = new JMenu("视图");
         view.add(menuItem("本地资料", KeyEvent.VK_1, InputEvent.CTRL_DOWN_MASK,
-                () -> openTab(0), true));
+                () -> openTab("本地资料"), true));
         view.add(menuItem("小组协作", KeyEvent.VK_2, InputEvent.CTRL_DOWN_MASK,
-                () -> openTab(1), true));
-        view.add(menuItem("操作日志", KeyEvent.VK_3, InputEvent.CTRL_DOWN_MASK,
-                () -> openTab(2), true));
+                () -> openTab("小组协作"), true));
+        view.add(menuItem("分类统计", KeyEvent.VK_3, InputEvent.CTRL_DOWN_MASK,
+                () -> openTab("分类统计"), true));
+        if (canViewLogs) {
+            view.add(menuItem("操作日志", KeyEvent.VK_4, InputEvent.CTRL_DOWN_MASK,
+                    () -> openTab("操作日志"), true));
+        }
 
         JMenu help = new JMenu("帮助");
         JMenuItem usage = new JMenuItem("使用说明");
@@ -304,9 +320,12 @@ public final class MainFrame extends JFrame {
         return item;
     }
 
-    private void openTab(int index) {
-        if (index >= 0 && index < tabs.getTabCount()) {
-            tabs.setSelectedIndex(index);
+    private void openTab(String title) {
+        for (int i = 0; i < tabs.getTabCount(); i++) {
+            if (title.equals(tabs.getTitleAt(i))) {
+                tabs.setSelectedIndex(i);
+                return;
+            }
         }
     }
 
@@ -315,6 +334,13 @@ public final class MainFrame extends JFrame {
         if (localPanel != null) {
             refreshStatusBar();
         }
+        if (statsPanel != null) {
+            refreshStats();
+        }
+    }
+
+    private void refreshStats() {
+        statsPanel.setStats(service.stats());
     }
 
     private void refreshStatusBar() {
@@ -365,12 +391,13 @@ public final class MainFrame extends JFrame {
 
     private void showUsage() {
         Theme.showInfo(this, "使用说明",
-                "1. 本地资料：查询、排序、新增、修改、删除、导出当前结果。\n"
+                "1. 本地资料：查询、排序、新增、修改、删除、导出当前结果；Ctrl+F 聚焦搜索。\n"
                         + "2. 单击表格行查看右侧八列详情、照片和批注；双击行进入修改。\n"
                         + "3. 按住 Ctrl/Shift 选择两条资料，点击“两鱼对比”逐字段对照。\n"
-                        + "4. 文件菜单支持打开、保存、另存为、备份、恢复；备份在 data/backups。\n"
-                        + "5. 小组协作：先运行演示服务器，再填地址/端口/昵称连接，可刷新共享资料、下载完整资料和群聊。\n"
-                        + "6. 操作日志记录本地修改；服务器连接、聊天和刷新记录在 data/server.log。\n\n"
+                        + "4. 分类统计按完整工作数据展示总条目、科和生境数量。\n"
+                        + "5. 文件菜单支持打开、保存、另存为、备份、恢复；备份在 data/backups。\n"
+                        + "6. 小组协作：先运行演示服务器，再填地址/端口/昵称连接，可刷新共享资料、下载完整资料和群聊。\n"
+                        + "7. 操作日志仅管理员可见；服务器连接、聊天和刷新记录在 data/server.log。\n\n"
                         + "演示账号：admin/admin123（管理员）、editor/editor123（编辑员）、viewer/viewer123（访客）。");
     }
 
@@ -389,6 +416,8 @@ public final class MainFrame extends JFrame {
      * 深色栏上的品牌标记，纯 Java2D 绘制，不依赖图片资源。
      */
     private static final class BrandMark extends JPanel {
+        private static final long serialVersionUID = 1L;
+
         private BrandMark() {
             setOpaque(false);
             setPreferredSize(new Dimension(44, 44));
@@ -408,7 +437,7 @@ public final class MainFrame extends JFrame {
             g2.drawArc(8, 12, 28, 20, 200, 140);
             g2.drawLine(31, 20, 37, 16);
             g2.drawLine(31, 24, 37, 28);
-            g2.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 12));
+            g2.setFont(Theme.FONT_SMALL_BOLD);
             g2.setColor(Color.WHITE);
             g2.drawString("OCEAN", 7, 38);
             g2.dispose();
@@ -416,6 +445,8 @@ public final class MainFrame extends JFrame {
     }
 
     private static final class Avatar extends JPanel {
+        private static final long serialVersionUID = 1L;
+
         private final String initial;
 
         private Avatar(String displayName) {
@@ -434,7 +465,7 @@ public final class MainFrame extends JFrame {
             g2.setColor(Theme.GOLD);
             g2.fillOval(0, 0, 36, 36);
             g2.setColor(Theme.NAVY);
-            g2.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 15));
+            g2.setFont(Theme.FONT_AVATAR);
             java.awt.FontMetrics metrics = g2.getFontMetrics();
             int x = (36 - metrics.stringWidth(initial)) / 2;
             int y = (36 - metrics.getHeight()) / 2 + metrics.getAscent();
