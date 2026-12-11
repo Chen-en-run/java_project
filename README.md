@@ -1,12 +1,12 @@
-# 海洋鱼类信息管理系统 · Java Swing 前端
+# 海洋鱼类信息管理系统
 
-面向对象程序设计实践小组项目的 **前端部分**。使用 Java 21 + Swing 实现，不依赖第三方库，可直接用 `javac` 编译运行。程序以“本地资料工作区 + 小组协作工作台”为核心，覆盖文件读写、增删改查、查询排序统计、详情展示、两鱼对比、角色权限、聊天批注和日志。
+面向对象程序设计实践小组项目，包含 **Swing 本地工作区、只读协作演示与正式后端基础**。使用 Java 21 + Swing 实现，不依赖第三方库，可直接用 `javac` 编译运行。程序以“本地资料工作区 + 小组协作工作台”为核心，覆盖文件读写、增删改查、查询排序统计、详情展示、两鱼对比、角色权限、聊天批注和日志。
 
 ![主界面](docs/screenshot-main.png)
 
 ![两鱼对比](docs/screenshot-compare.png)
 
-## 1. 功能完成情况
+## 1. 已有本地与演示功能
 
 | 课程要求 | 实现 |
 | --- | --- |
@@ -21,12 +21,19 @@
 | 服务器日志 | 演示服务器把连接、刷新、聊天、停止等写入 `data/server.log`；客户端可查看 |
 | 分类统计 | 总条数、科数量、生境数量，以及按科/生境分组的数量；统计始终基于完整工作数据，不受查询过滤影响 |
 
+
+## 正式后端进度
+
+第一阶段已补齐 `com.oceanfish.data`、修复源码数据包被 `.gitignore` 忽略的问题，新增模型适配与 `com.fishscience.persistence` 状态仓库。第二阶段已实现正式后端的账号认证、权限、共享业务、批注、导入导出、备份恢复与审计；第三阶段已提供正式 Socket 服务器与异步 `BackendClient`。正式入口 `backend.bat` 默认使用 `127.0.0.1:63043`，先运行 `backend.bat --init-accounts` 设置服务端账号；现有 `server.bat` 仍启动只读演示服务器。
+
+后端职责、四阶段计划、验收条件和数据库扩展准备见 [BACKEND_PLAN.md](BACKEND_PLAN.md)。文件仓库使用调用者指定目录中的 `state.xml` 和 `state.lock`，与前端本地 CSV 分开；初次加载真实样例，已有状态不重新导入。原子替换、版本检查、进程锁和业务权限已有独立测试；业务 API 见 [BACKEND_API.md](BACKEND_API.md)，网络启动、接口与资源限制见 [NETWORK_PROTOCOL.md](NETWORK_PROTOCOL.md)。第四阶段已实现资料版本通知、批注通知和聊天广播，并提供 Swing EDT 交接适配器。当前原页面尚未接入新客户端；接点与联调清单见 [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md)。
+
 ## 2. 运行
 
 ### 环境
 
 - JDK 21（项目按 Java 21 编译，使用虚拟线程运行演示服务器）
-- Windows / macOS / Linux 均可；本项目在 Windows 11 + Oracle JDK 21.0.12 上验证
+- Windows 提供构建与运行脚本；其他平台可使用下方手动命令。第一阶段在 Windows + Oracle JDK 21.0.8 上验收。
 - 无需 Maven/Gradle，无需下载依赖
 
 ### 编译并启动客户端
@@ -41,7 +48,9 @@ run.bat
 等价的手动命令：
 
 ```bash
-javac -encoding UTF-8 -d out $(find src -name "*.java")   # Git Bash / Linux
+mkdir -p out
+javac --release 21 -encoding UTF-8 -d out $(find src -name "*.java")   # Git Bash / Linux
+cp -R src/main/resources/. out/
 java -cp out com.oceanfish.App
 ```
 
@@ -70,7 +79,7 @@ server.bat
 3. 在聊天框发送消息，另一个客户端会自动收到；
 4. 点击“刷新资料”获取服务器快照；点击“下载完整资料”把共享资料保存为本地 CSV（标准八列，可回到“本地资料”页打开）。
 
-> 当前 `DemoFishServer` 是课程演示用的**只读共享**服务器：共享资料的增删改由本地资料页完成后导出/下载。客户端协议已经独立封装，正式后端只需实现同样的 HELLO/READY/DATA/CHAT/REFRESH 协议即可替换，不影响前端。
+> 当前 `DemoFishServer` 是课程演示用的**只读共享**服务器，资料修改仅发生在本地工作区。正式后端将在保留旧客户端只读兼容的基础上扩展认证、请求编号、共享写入和版本冲突接口；共享编辑需要前端接入新的 Java 客户端接口。
 
 ### 自检
 
@@ -78,10 +87,26 @@ server.bat
 test.bat
 ```
 
-无界面自检覆盖 10 组场景：角色权限、CSV 往返、重复编号拒绝、表单校验、查询/排序（未知体长始终最后）、统计、表格模型、服务层增删改查/导出/备份恢复、Socket 协议、客户端与演示服务器双人往返。最近一次运行结果：
+统一脚本重建后执行 16 个测试入口，任一失败立即返回非零退出码。其中 `SelfTest` 覆盖 10 组场景：角色权限、CSV 往返、重复编号拒绝、表单校验、查询/排序（未知体长始终最后）、统计、表格模型、服务层增删改查/导出/备份恢复、Socket 协议、客户端与演示服务器双人往返。第四阶段统一验收结果（2026-12-11）：
 
 ```text
-结果：10 通过，0 失败
+SelfTest: 10 passed, 0 failed
+DataStoreTest: 9 groups passed
+FishFileRepositoryTest: passed
+FishAdapterTest: passed
+FileStateRepositoryTest: 8 groups passed
+AuthServiceTest: 8 groups passed
+ExchangeTest: 8 groups passed (symbolic-link fixture skipped: Windows permission)
+SharedFishServiceTest: 12 groups passed
+NetworkProtocolTest: 6 groups passed
+BackendClientTest: 10 groups passed
+ServerResourceTest: 9 groups passed
+BackendNetworkTest: 8 groups passed
+CollaborationClientTest: 6 groups passed
+BroadcastResourceTest: 2 groups passed
+CollaborationTest: 8 groups passed
+SwingCollaborationAdapterTest: 7 groups passed
+All test suites passed.
 ```
 
 可选的真实窗口截图检查（会启动窗口并写入 `docs/`）：

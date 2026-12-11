@@ -1,0 +1,11 @@
+id|nameCn|scientificName|family|habitat|maxLengthCm|sourceRef|description
+F0001|大黄鱼|Larimichthys crocea|石首鱼科|近岸|80.0|https://fishdb.sinica.edu.tw/taxon/382473-fishdb|分布于西北太平洋，常见于沿岸砂泥底水域，也会进入河口。主要摄食小鱼和甲壳类。体长80 cm摘录自来源的最大体长栏，非本地采样值。
+F0002|真鲷|Pagrus major|鲷科|礁区|100.0|https://fishdb.sinica.edu.tw/taxon/382642-fishdb|分布于日本至南海一带，生活于大陆架砂泥底及礁石附近。体色偏红，常以底栖动物为食。这里以礁区作为简化检索标签，并非唯一生境。
+F0003|黑棘鲷|Acanthopagrus schlegelii|鲷科|近岸|50.0|https://fishdb.sinica.edu.tw/taxon/382635-fishdb|又称黑鲷，分布于西太平洋。常见于沿岸、河口及潟湖等水域；体呈银灰至灰黑色。来源记载最大体长可达50 cm。
+F0004|点带石斑鱼|Epinephelus coioides|鮨科|礁区|120.0|https://fishdb.sinica.edu.tw/taxon/382535-fishdb|又称橘点石斑鱼，见于印度至西太平洋。身上有橘褐色小点，栖于近岸礁区、河口及砂泥底等环境。来源记载最大体长120 cm。
+F0005|眼斑双锯鱼|Amphiprion ocellaris|雀鲷科|礁区|11.0|https://fishdb.sinica.edu.tw/taxon/382320-fishdb|常称公子小丑鱼，分布于印度至西太平洋浅水礁区。与海葵共生。体长11 cm取自来源最大体长栏，不代表水族饲养条件下的常见尺寸。
+F0006|丝蝴蝶鱼|Chaetodon auriga|蝴蝶鱼科|礁区|23.0|https://fishdb.sinica.edu.tw/chi/species.php?gen=Chaetodon&spe=auriga|来源中文名为扬旛蝴蝶鱼，大陆名为丝蝴蝶鱼。分布于印度至太平洋的近岸礁区；来源最大体长栏为23 cm。
+F0007|管海马|Hippocampus kuda|海龙科|近岸|30.0|https://fishdb.sinica.edu.tw/taxon/381118-fishdb|来源中文名为库达海马，大陆名为管海马。见于印度至太平洋沿岸、河口和潟湖等环境。来源最大体长栏为30 cm；海马的测量口径需另查原始文献。
+F0008|翻车鲀|Mola mola|翻车鲀科|大洋|333.0|https://fishdb.sinica.edu.tw/taxon/382983-fishdb|体形高而侧扁，尾部为舵鳍状结构。分布于温带及热带海域，既在表层活动，也会潜入深水。333 cm为来源最大体长栏数值。
+F0009|鲸鲨|Rhincodon typus|鲸鲨科|大洋||https://fishdb.sinica.edu.tw/chi/species.php?science=Rhincodon+typus|体表有白色斑点与条纹，以滤食方式获取浮游生物等食物。最大体长在来源物种页与较新的科级说明中不一致，本数据包暂留空，详见来源说明。
+F0010|黄鳍金枪鱼|Thunnus albacares|鲭科|大洋||https://fishdb.sinica.edu.tw/taxon/382501-fishdb|分布于热带及亚热带海域，第二背鳍及臀鳍呈黄色。来源给出的239 cm标注为叉长FL，未直接填入本项目的通用体长字段，以免忽略测量口径。

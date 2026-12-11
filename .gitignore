@@ -1,7 +1,7 @@
 *.class
 .acl-recovery/
 out/
-data/
+/data/
 sources.txt
 .idea/
 *.iml
