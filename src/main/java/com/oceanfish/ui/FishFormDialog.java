@@ -25,8 +25,11 @@ import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 /**
@@ -35,8 +38,14 @@ import java.util.function.Function;
 public final class FishFormDialog extends JDialog {
     private static final long serialVersionUID = 1L;
 
+    @FunctionalInterface
+    public interface RemoteSubmitter {
+        CompletableFuture<Void> submit(Fish draft);
+    }
+
     private final Fish existing;
     private final List<Fish> allFish;
+    private final RemoteSubmitter remoteSubmitter;
     private final JTextField idField = Theme.textField(18);
     private final JTextField chineseField = Theme.textField(18);
     private final JTextField scientificField = Theme.textField(18);
@@ -46,13 +55,21 @@ public final class FishFormDialog extends JDialog {
     private final JTextArea notesArea = new JTextArea(4, 30);
     private final JTextField sourceField = Theme.textField(18);
     private final JLabel errorLabel = new JLabel(" ");
+    private JButton saveButton;
+    private JButton cancelButton;
+    private boolean submitting;
     private Fish result;
 
     public FishFormDialog(Window owner, Fish existing, List<Fish> allFish) {
+        this(owner, existing, allFish, null);
+    }
+
+    public FishFormDialog(Window owner, Fish existing, List<Fish> allFish, RemoteSubmitter remoteSubmitter) {
         super(owner, existing == null ? "新增鱼类资料" : "修改鱼类资料",
                 ModalityType.APPLICATION_MODAL);
         this.existing = existing;
         this.allFish = List.copyOf(allFish);
+        this.remoteSubmitter = remoteSubmitter;
         this.familyBox = Theme.comboBox(distinct(Fish::family, "石首鱼科"));
         this.habitatBox = Theme.comboBox(distinct(Fish::habitat, "近岸"));
         buildUi();
@@ -138,20 +155,37 @@ public final class FishFormDialog extends JDialog {
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
-        JButton cancel = Theme.secondaryButton("取消");
-        cancel.addActionListener(event -> dispose());
-        JButton save = Theme.primaryButton(existing == null ? "保存资料" : "保存修改");
-        save.addActionListener(this::save);
-        buttons.add(cancel);
-        buttons.add(save);
+        cancelButton = Theme.secondaryButton("取消");
+        cancelButton.addActionListener(event -> {
+            if (!submitting) {
+                dispose();
+            }
+        });
+        saveButton = Theme.primaryButton(existing == null ? "保存资料" : "保存修改");
+        saveButton.addActionListener(this::save);
+        buttons.add(cancelButton);
+        buttons.add(saveButton);
         footer.add(buttons, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
 
         setContentPane(root);
-        getRootPane().setDefaultButton(save);
-        getRootPane().registerKeyboardAction(event -> dispose(),
+        getRootPane().setDefaultButton(saveButton);
+        getRootPane().registerKeyboardAction(event -> {
+                    if (!submitting) {
+                        dispose();
+                    }
+                },
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
                 javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent event) {
+                if (!submitting) {
+                    dispose();
+                }
+            }
+        });
     }
 
     private void addRow(JPanel form, GridBagConstraints gbc, int row, String label,
@@ -239,8 +273,46 @@ public final class FishFormDialog extends JDialog {
             return;
         }
 
+        if (remoteSubmitter == null) {
+            result = draft;
+            dispose();
+            return;
+        }
+
+        setSubmitting(true);
+        errorLabel.setForeground(Theme.MUTED);
+        errorLabel.setText("正在提交到服务器…");
+        remoteSubmitter.submit(draft).whenComplete((ignored, error) ->
+                SwingUtilities.invokeLater(() -> finishRemoteSave(draft, error)));
+    }
+
+    private void finishRemoteSave(Fish draft, Throwable error) {
+        if (!isDisplayable()) {
+            return;
+        }
+        if (error != null) {
+            setSubmitting(false);
+            errorLabel.setForeground(Theme.DANGER);
+            showError(BackendErrors.message(error));
+            return;
+        }
         result = draft;
         dispose();
+    }
+
+    private void setSubmitting(boolean value) {
+        submitting = value;
+        idField.setEnabled(!value);
+        chineseField.setEnabled(!value);
+        scientificField.setEnabled(!value);
+        familyBox.setEnabled(!value);
+        habitatBox.setEnabled(!value);
+        lengthField.setEnabled(!value);
+        notesArea.setEnabled(!value);
+        sourceField.setEnabled(!value);
+        saveButton.setEnabled(!value);
+        saveButton.setText(value ? "正在提交…" : (existing == null ? "保存资料" : "保存修改"));
+        cancelButton.setEnabled(!value);
     }
 
     private static String editableValue(JComboBox<String> box) {

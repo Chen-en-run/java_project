@@ -396,18 +396,20 @@ public final class MainFrame extends JFrame {
                         + "3. 按住 Ctrl/Shift 选择两条资料，点击“两鱼对比”逐字段对照。\n"
                         + "4. 分类统计按完整工作数据展示总条目、科和生境数量。\n"
                         + "5. 文件菜单支持打开、保存、另存为、备份、恢复；备份在 data/backups。\n"
-                        + "6. 小组协作：先运行演示服务器，再填地址/端口/昵称连接，可刷新共享资料、下载完整资料和群聊。\n"
-                        + "7. 操作日志仅管理员可见；服务器连接、聊天和刷新记录在 data/server.log。\n\n"
-                        + "演示账号：admin/admin123（管理员）、editor/editor123（编辑员）、viewer/viewer123（访客）。");
+                        + "6. 小组协作：先运行 backend.bat 启动正式服务器，再在协作页填写地址/端口和服务器账号密码连接。\n"
+                        + "7. 共享资料支持新增、修改、删除、批注、群聊、导入导出和备份恢复；遇到版本冲突时会保留草稿并提示刷新。\n"
+                        + "8. 服务器账号由 backend.bat --init-accounts 初始化，与本地演示账号独立；管理员可在协作页查看服务器日志。\n"
+                        + "9. 本地操作日志仅管理员可见。\n\n"
+                        + "本地演示账号：admin/admin123（管理员）、editor/editor123（编辑员）、viewer/viewer123（访客）。");
     }
 
     private void showAbout() {
         Theme.showInfo(this, "关于本系统",
                 "海洋鱼类信息管理系统 · Java Swing 前端\n\n"
                         + "课程：面向对象程序设计实践\n"
-                        + "技术：Java 21、Swing、Socket、CSV 文件持久化\n"
+                        + "技术：Java 21、Swing、Socket、CSV / XML 持久化\n"
                         + "功能：文件加载/保存/备份/恢复、增删改查、查询排序统计、"
-                        + "详情展示、两鱼对比、角色登录、小组协作与聊天、操作/服务器日志。\n\n"
+                        + "详情展示、两鱼对比、角色登录、正式后端协作与聊天、操作/服务器日志。\n\n"
                         + "当前用户：" + user.displayName() + "（" + user.role().label() + "）\n"
                         + "数据目录：" + service.homeDirectory());
     }
