@@ -1,25 +1,33 @@
 package com.fishscience.server;
 
 import com.fishscience.auth.Account;
+import com.fishscience.auth.AccountRepository;
 import com.fishscience.auth.AuthService;
 import com.fishscience.auth.FileAccountRepository;
 import com.fishscience.auth.FileSecurityEventLog;
+import com.fishscience.auth.MySqlAccountRepository;
 import com.fishscience.auth.Role;
 import com.fishscience.exchange.FileBackupStore;
 import com.fishscience.persistence.FileStateRepository;
+import com.fishscience.persistence.MySqlDatabase;
+import com.fishscience.persistence.MySqlStateRepository;
+import com.fishscience.persistence.RepositoryState;
 import com.fishscience.persistence.StateRepository;
+import com.fishscience.repository.FishFileRepository;
 import com.fishscience.service.SharedFishService;
 
 import java.io.Console;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
-/** 正式服务的唯一文件实现组装入口；将来在这里替换 JDBC 仓库，不改业务或协议。 */
+/** 正式服务的存储组装入口。 */
 public final class BackendServerMain {
     private BackendServerMain() { }
 
@@ -27,14 +35,19 @@ public final class BackendServerMain {
         try {
             Options options = Options.parse(args);
             if (options.help()) {
-                System.out.println("Usage: BackendServerMain [--host=127.0.0.1] [--port=63043] [--data=data/server] [--init-accounts] [--help]");
-                System.out.println("--init-accounts prompts for three separate passwords; existing account files are never overwritten.");
+                System.out.println("Usage: BackendServerMain [--host=127.0.0.1] [--port=63043] [--data=data/server]");
+                System.out.println("    [--mysql] [--init-accounts | --migrate-files] [--help]");
+                System.out.println("--init-accounts prompts for three passwords. --mysql reads FISHSCIENCE_MYSQL_* settings.");
+                System.out.println("--mysql --migrate-files copies existing file accounts and state into an empty schema.");
                 return;
             }
+            MySqlDatabase database = options.mysql() ? MySqlDatabase.fromEnvironment() : null;
             if (options.initialize()) {
-                initialize(options.directory());
+                initialize(options.directory(), database);
+            } else if (options.migrate()) {
+                migrate(options.directory(), database);
             } else {
-                serve(options);
+                serve(options, database);
             }
         } catch (IOException | IllegalArgumentException ex) {
             System.err.println("Backend could not start or stop: " + ex.getMessage());
@@ -46,7 +59,7 @@ public final class BackendServerMain {
         }
     }
 
-    private static void initialize(Path directory) throws IOException {
+    private static void initialize(Path directory, MySqlDatabase database) throws IOException {
         Console console = System.console();
         if (console == null) {
             throw new IOException("Account initialization needs an interactive console; run backend.bat --init-accounts in a terminal");
@@ -71,15 +84,40 @@ public final class BackendServerMain {
                 if (confirmation != null) { Arrays.fill(confirmation, '\0'); }
             }
         }
-        FileAccountRepository.bootstrap(directory.resolve("accounts.properties"), accounts);
+        if (database == null) {
+            FileAccountRepository.bootstrap(directory.resolve("accounts.properties"), accounts);
+        } else {
+            RepositoryState initial = new RepositoryState(0, FishFileRepository.loadDefault().findAll(),
+                    List.of(), List.of());
+            MySqlStateRepository.initialize(database, initial, accounts);
+        }
         System.out.println("Created server accounts admin/editor/viewer. Start backend.bat to serve.");
     }
 
-    private static void serve(Options options) throws IOException, InterruptedException {
-        FileAccountRepository accounts = FileAccountRepository.open(options.directory().resolve("accounts.properties"));
+    private static void migrate(Path directory, MySqlDatabase database) throws IOException {
+        FileAccountRepository accounts = FileAccountRepository.open(directory.resolve("accounts.properties"));
+        if (!Files.isRegularFile(directory.resolve("state.xml"), LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Migration requires an existing state.xml in " + directory);
+        }
+        try (StateRepository source = FileStateRepository.open(directory, () -> {
+            throw new IOException("Migration source state.xml disappeared");
+        })) {
+            RepositoryState state = source.snapshot();
+            MySqlStateRepository.initialize(database, state, accounts.accounts());
+            System.out.println("Migrated MySQL state at revision " + state.revision()
+                    + " with " + state.fishes().size() + " fish and " + state.comments().size() + " comments.");
+        }
+    }
+
+    private static void serve(Options options, MySqlDatabase database) throws IOException, InterruptedException {
+        AccountRepository accounts = database == null
+                ? FileAccountRepository.open(options.directory().resolve("accounts.properties"))
+                : new MySqlAccountRepository(database);
         FileSecurityEventLog security = new FileSecurityEventLog(options.directory().resolve("security.log"));
         AuthService auth = new AuthService(accounts, security);
-        StateRepository repository = FileStateRepository.open(options.directory());
+        StateRepository repository = database == null
+                ? FileStateRepository.open(options.directory())
+                : MySqlStateRepository.open(database);
         BackendServer server;
         try {
             SharedFishService service = new SharedFishService(repository, auth,
@@ -140,12 +178,15 @@ public final class BackendServerMain {
         synchronized IOException failure() { return failure; }
     }
 
-    private record Options(String host, int port, Path directory, boolean initialize, boolean help) {
+    private record Options(String host, int port, Path directory, boolean initialize, boolean mysql,
+                           boolean migrate, boolean help) {
         static Options parse(String[] args) {
             String host = "127.0.0.1";
             int port = 63043;
             Path directory = Path.of("data", "server");
             boolean initialize = false;
+            boolean mysql = false;
+            boolean migrate = false;
             boolean help = false;
             java.util.Set<String> seen = new java.util.HashSet<>();
             for (String argument : args) {
@@ -159,6 +200,8 @@ public final class BackendServerMain {
                     if (argument.substring(7).isBlank()) { throw new IllegalArgumentException("Data directory is required"); }
                     directory = Path.of(argument.substring(7));
                 } else if (argument.equals("--init-accounts")) { initialize = true; }
+                else if (argument.equals("--mysql")) { mysql = true; }
+                else if (argument.equals("--migrate-files")) { migrate = true; }
                 else if (argument.equals("--help")) { help = true; }
                 else { throw new IllegalArgumentException("Unknown option; see --help"); }
             }
@@ -166,7 +209,10 @@ public final class BackendServerMain {
                     || !host.matches("[A-Za-z0-9_.:%\\[\\]-]+")) {
                 throw new IllegalArgumentException("Invalid bind address or port");
             }
-            return new Options(host, port, directory.toAbsolutePath().normalize(), initialize, help);
+            if (migrate && (!mysql || initialize)) {
+                throw new IllegalArgumentException("--migrate-files requires --mysql and cannot be combined with --init-accounts");
+            }
+            return new Options(host, port, directory.toAbsolutePath().normalize(), initialize, mysql, migrate, help);
         }
     }
 }

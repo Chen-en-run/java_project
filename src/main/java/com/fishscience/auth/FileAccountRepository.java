@@ -132,6 +132,10 @@ public final class FileAccountRepository implements AccountRepository {
         }
     }
 
+    public List<Account> accounts() {
+        return List.copyOf(accounts.values());
+    }
+
     @Override
     public Optional<Account> find(String username) {
         return Optional.ofNullable(accounts.get(username));
