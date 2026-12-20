@@ -83,11 +83,6 @@ public final class LoginDialog extends JDialog {
         intro.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 14));
         intro.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel footer = new JLabel("面向对象程序设计实践 · Java Swing");
-        footer.setForeground(new Color(0x8FB4BE));
-        footer.setFont(Theme.FONT_SMALL);
-        footer.setAlignmentX(Component.LEFT_ALIGNMENT);
-
         brand.add(kicker);
         brand.add(Box.createVerticalStrut(20));
         brand.add(title);
@@ -95,8 +90,6 @@ public final class LoginDialog extends JDialog {
         brand.add(line);
         brand.add(Box.createVerticalStrut(22));
         brand.add(intro);
-        brand.add(Box.createVerticalGlue());
-        brand.add(footer);
         return brand;
     }
 
