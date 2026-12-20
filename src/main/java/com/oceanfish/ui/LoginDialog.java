@@ -45,7 +45,7 @@ public final class LoginDialog extends JDialog {
         setResizable(false);
         buildUi();
         pack();
-        setSize(820, 520);
+        setSize(820, 500);
         setLocationRelativeTo(owner);
     }
 
@@ -111,7 +111,7 @@ public final class LoginDialog extends JDialog {
         greeting.setForeground(Theme.NAVY);
         greeting.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel subtitle = new JLabel("选择角色并登录，进入你的鱼类资料工作台。");
+        JLabel subtitle = new JLabel("点击角色直接进入工作台，也可以手动输入账号和密码。");
         subtitle.setFont(Theme.FONT);
         subtitle.setForeground(Theme.MUTED);
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -144,12 +144,6 @@ public final class LoginDialog extends JDialog {
         accounts.add(accountButton("编辑员", "editor", "editor123"));
         accounts.add(accountButton("访客", "viewer", "viewer123"));
 
-        JLabel hint = new JLabel("<html>演示账号：admin / admin123、editor / editor123、viewer / viewer123"
-                + "<br>不同角色拥有不同数据权限；所有数据保存在本机 data 目录。</html>");
-        hint.setFont(Theme.FONT_SMALL);
-        hint.setForeground(Theme.MUTED);
-        hint.setAlignmentX(Component.LEFT_ALIGNMENT);
-
         form.add(greeting);
         form.add(Box.createVerticalStrut(6));
         form.add(subtitle);
@@ -167,8 +161,6 @@ public final class LoginDialog extends JDialog {
         form.add(login);
         form.add(Box.createVerticalStrut(20));
         form.add(accounts);
-        form.add(Box.createVerticalStrut(16));
-        form.add(hint);
 
         getRootPane().setDefaultButton(login);
         return form;
@@ -186,11 +178,12 @@ public final class LoginDialog extends JDialog {
         JButton button = Theme.secondaryButton(label);
         button.setFont(Theme.FONT_SMALL);
         button.setBorder(BorderFactory.createEmptyBorder(7, 4, 7, 4));
+        button.setToolTipText("点击直接以" + label + "身份登录");
         button.addActionListener(event -> {
             usernameField.setText(username);
             passwordField.setText(password);
             errorLabel.setText(" ");
-            passwordField.requestFocusInWindow();
+            loginAs(username);
         });
         return button;
     }
@@ -200,11 +193,23 @@ public final class LoginDialog extends JDialog {
         String password = new String(passwordField.getPassword());
         Account account = ACCOUNTS.get(username);
         if (account == null || !account.password().equals(password)) {
-            errorLabel.setText("账号或密码不正确，可使用下方演示账号");
+            errorLabel.setText("账号或密码不正确");
             passwordField.selectAll();
             passwordField.requestFocusInWindow();
             return;
         }
+        loginAs(account);
+    }
+
+    private void loginAs(String username) {
+        Account account = ACCOUNTS.get(username);
+        if (account == null) {
+            return;
+        }
+        loginAs(account);
+    }
+
+    private void loginAs(Account account) {
         result = account.user();
         dispose();
     }

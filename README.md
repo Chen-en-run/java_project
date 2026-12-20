@@ -56,7 +56,7 @@ cp -R src/main/resources/. out/
 java -cp out com.oceanfish.App
 ```
 
-首次启动时会在当前目录创建 `data/`，写入 10 条演示鱼类数据。本地演示账号（仅用于启动本地窗口，与正式服务器账号独立）：
+首次启动时会在当前目录创建 `data/`，写入 10 条演示鱼类数据。登录页的角色按钮可以直接进入对应演示账号，也可以手动输入以下账号密码（仅用于启动本地窗口，与正式服务器账号独立）：
 
 | 账号 | 密码 | 角色 | 权限 |
 | --- | --- | --- | --- |
@@ -139,7 +139,7 @@ F0001,大黄鱼,Larimichthys crocea,石首鱼科,近岸,80.0,分布于西北太�
 - 批注存放在 `data/comments.csv`，操作日志存放在 `data/audit.csv`；两者独立于标准八列，避免破坏文件格式。
 - 正式服务器状态保存在 `data/server/state.xml`，账号在 `data/server/accounts.properties`，备份在 `data/server/backups/`，安全日志在 `data/server/security.log`；这些运行文件已被 `.gitignore` 忽略。
 - 旧只读演示服务器共享数据使用同样的八列 CSV，通过 Base64 放入 DATA 消息传输。
-- 照片可选：把图片命名为 `<编号>.png`（也支持 `.jpg/.jpeg`）放到工作目录下的 `photos/`；没有照片时界面绘制占位图。照片只在本地显示，正式共享资料不传输图片。
+- 照片：应用内置 10 条种子资料的照片，优先加载工作目录 `photos/` 下的 `<编号>.png`、`<编号>.jpg` 或 `<编号>.jpeg` 作为替换；没有照片时界面绘制占位图。内置照片来自 Wikimedia Commons，作者、许可与来源见 [docs/PHOTO_CREDITS.md](docs/PHOTO_CREDITS.md)。照片只在本地显示，正式共享资料不传输图片。
 
 ## 4. 代码结构
 
@@ -181,7 +181,7 @@ src/test/java/
 
 - **Swing 组件与布局**：`JFrame` + `JMenuBar` + `JSplitPane` + `JTabbedPane` + `JPanel`，配合 `BorderLayout`、`FlowLayout`、`GridBagLayout`、`BoxLayout` 和 `CardLayout`；表格使用 `JTable` + 自定义 `AbstractTableModel`。
 - **事件**：按钮 `ActionListener`、表格选择/双击、输入框 260ms 防抖、快捷键（Ctrl+F/S/O/N/E、Ctrl+Shift+A、Ctrl+T、Ctrl+1/2/3；管理员另有 Ctrl+4 操作日志，Delete、Enter）。
-- **自绘**：`Theme.GradientPanel`、`BrandMark`、`Avatar`、`PhotoPanel` 使用 Java2D 绘制，避免依赖图片资源。
+- **自绘与图片资源**：`Theme.GradientPanel`、`BrandMark`、`Avatar` 和占位图使用 Java2D 绘制；物种照片以 JPEG 资源随应用打包，本地 `photos/` 文件可覆盖内置照片。
 - **角色权限**：本地窗口使用 `Role` 枚举的 `canEditData/canDeleteData/canBackup/canRestore/canViewLogs`；正式服务器使用 `Permission` 校验共享操作。菜单、工具栏、资料页和协作页都按当前身份启用控件，服务端仍会再次校验。
 - **数据一致性**：服务层是唯一修改入口；所有增删改、打开、保存、备份、恢复、批注、导出都会写审计日志。CSV 写入使用同目录临时文件再 `ATOMIC_MOVE`，避免半写文件。
 - **多人编辑**：正式服务器是共享资料的唯一写入方，按资料版本号提交；过期版本返回冲突，客户端保留草稿并提示刷新后再提交。资料变更、批注和聊天通过服务器事件广播。
@@ -193,10 +193,12 @@ src/test/java/
 
 - 正式服务器以本地文件保存状态，适合课程验收；默认不启用 TLS，不应直接暴露到不可信网络。
 - 桌面本地登录仍是课程演示用的固定账号，只控制本地工作区；共享资料由正式服务器账号认证与授权。
-- 照片为可选本地资源，仓库不包含版权图片；无照片时显示自绘占位图；照片不参与正式服务器同步。
+- 内置照片仅用于本地展示，不参与正式服务器同步；新增物种没有照片时显示自绘占位图，可通过工作目录 `photos/` 补充；照片来源与许可见 [docs/PHOTO_CREDITS.md](docs/PHOTO_CREDITS.md)。
 - 旧 `server.bat` / `DemoFishServer` 保留作只读兼容和旧测试，不是当前桌面协作页使用的服务器。
 - 数据目录默认是启动时的当前目录下 `data/`；如从其他目录启动，可用 `-Doceanfish.data=绝对路径` 指定。
 
 ## 7. 分支说明
 
-本前端实现已合并到 `main`；`develop_cer` 保留为前端开发分支。两个分支均包含完整的 Swing 工程、自检和截图。
+本前端实现已合并到 `main`；`develop_cer` 保留为前端开发分支，包含登录页角色直达与内置物种照片改动。两个分支均包含完整的 Swing 工程、自检和截图。
+
+`src/main/resources/photos/` 存放内置物种照片，`docs/PHOTO_CREDITS.md` 记录作者、许可和原始来源。

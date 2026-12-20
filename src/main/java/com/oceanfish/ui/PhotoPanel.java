@@ -17,11 +17,13 @@ import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * 照片页：优先加载 photos/编号.png，没有照片时绘制一张可辨识的示意图，避免空白面板。
+ * 照片页：优先加载 photos/编号 下的本地照片，其次加载随应用打包的物种照片，
+ * 都没有时绘制一张可辨识的示意图，避免空白面板。
  */
 public final class PhotoPanel extends JPanel {
     private static final long serialVersionUID = 1L;
@@ -39,19 +41,42 @@ public final class PhotoPanel extends JPanel {
         this.fish = fish;
         this.image = null;
         if (fish != null) {
-            for (String extension : new String[]{"png", "jpg", "jpeg"}) {
-                Path path = Path.of("photos", fish.id() + "." + extension);
-                if (Files.exists(path)) {
-                    try {
-                        image = ImageIO.read(path.toFile());
-                    } catch (IOException ex) {
-                        System.err.println("读取照片失败：" + path + "：" + ex.getMessage());
-                    }
-                    break;
-                }
+            image = loadLocalPhoto(fish.id());
+            if (image == null) {
+                image = loadBundledPhoto(fish.id());
             }
         }
         repaint();
+    }
+
+    private static BufferedImage loadLocalPhoto(String id) {
+        for (String extension : new String[]{"png", "jpg", "jpeg"}) {
+            Path path = Path.of("photos", id + "." + extension);
+            if (!Files.exists(path)) {
+                continue;
+            }
+            try {
+                return ImageIO.read(path.toFile());
+            } catch (IOException ex) {
+                System.err.println("读取照片失败：" + path + "：" + ex.getMessage());
+            }
+        }
+        return null;
+    }
+
+    private static BufferedImage loadBundledPhoto(String id) {
+        for (String extension : new String[]{"png", "jpg", "jpeg"}) {
+            URL resource = PhotoPanel.class.getResource("/photos/" + id + "." + extension);
+            if (resource == null) {
+                continue;
+            }
+            try {
+                return ImageIO.read(resource);
+            } catch (IOException ex) {
+                System.err.println("读取内置照片失败：" + resource + "：" + ex.getMessage());
+            }
+        }
+        return null;
     }
 
     @Override
