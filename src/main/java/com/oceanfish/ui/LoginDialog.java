@@ -63,9 +63,10 @@ public final class LoginDialog extends JDialog {
         brand.setBorder(BorderFactory.createEmptyBorder(58, 38, 40, 32));
         brand.setPreferredSize(new Dimension(330, 0));
 
-        JLabel kicker = new JLabel("OCEAN  /  FISH  /  ARCHIVE");
+        JLabel kicker = new JLabel("OCEAN / FISH / ARCHIVE");
         kicker.setForeground(new Color(0x9FC6CE));
         kicker.setFont(new Font("Consolas", Font.BOLD, 12));
+        kicker.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
         kicker.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel title = new JLabel("<html>海洋鱼类<br>信息管理系统</html>");

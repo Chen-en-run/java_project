@@ -105,6 +105,7 @@ public final class CollabPanel extends JPanel implements SwingCollaborationAdapt
     private final JButton restoreButton = compactButton(Theme.secondaryButton("恢复"));
 
     private final RemoteInfoPanel infoPanel = new RemoteInfoPanel();
+    private final PhotoPanel photoPanel = new PhotoPanel();
     private final RemoteCommentsPanel commentsPanel = new RemoteCommentsPanel();
     private final RemoteChatPanel chatPanel = new RemoteChatPanel();
     private final JTabbedPane rightTabs = new JTabbedPane();
@@ -306,6 +307,7 @@ public final class CollabPanel extends JPanel implements SwingCollaborationAdapt
         rightTabs.setForeground(Theme.NAVY);
         rightTabs.setBorder(BorderFactory.createLineBorder(Theme.LINE));
         rightTabs.addTab("档案", infoPanel);
+        rightTabs.addTab("照片", photoPanel);
         rightTabs.addTab("批注", commentsPanel);
         rightTabs.addTab("聊天", chatPanel);
         rightTabs.setSelectedIndex(0);
@@ -472,6 +474,7 @@ public final class CollabPanel extends JPanel implements SwingCollaborationAdapt
         chatPanel.clear("已连接 " + hostField.getText().trim() + ":" + portField.getText().trim()
                 + "（" + authenticated.displayName() + "，" + roleLabel(authenticated.role()) + "）");
         infoPanel.clear("已登录服务器，正在同步共享资料…");
+        photoPanel.setFish(null);
         noticeLabel.setForeground(Theme.MUTED);
         noticeLabel.setText("已登录，正在同步共享资料…");
         countLabel.setText("显示 0 / 0 条");
@@ -565,6 +568,7 @@ public final class CollabPanel extends JPanel implements SwingCollaborationAdapt
         sortBox.setSelectedItem("编号");
         directionBox.setSelectedItem("升序");
         infoPanel.clear("连接服务器后，点击左侧一条资料查看完整档案");
+        photoPanel.setFish(null);
         commentsPanel.clear("选择一条鱼类资料后查看批注");
         commentsPanel.setSubmitting(false);
         commentsPanel.setReady(false);
@@ -850,11 +854,13 @@ public final class CollabPanel extends JPanel implements SwingCollaborationAdapt
         detailLoaded = false;
         if (selectedId == null) {
             infoPanel.clear("点击左侧一条资料查看完整档案");
+            photoPanel.setFish(null);
             commentsPanel.clear("选择一条鱼类资料后查看批注");
             commentsPanel.setMessage("选择一条鱼类资料后查看批注");
             commentsPanel.setReady(false);
         } else {
             infoPanel.clear("正在读取资料…");
+            photoPanel.setFish(null);
             commentsPanel.clear("正在读取批注…");
             commentsPanel.setReady(false);
             loadSelectedDetail();
@@ -890,6 +896,7 @@ public final class CollabPanel extends JPanel implements SwingCollaborationAdapt
                     return;
                 }
                 infoPanel.clear("读取资料失败");
+                photoPanel.setFish(null);
                 commentsPanel.clear("读取批注失败");
                 commentsPanel.setMessage("无法读取该资料：" + BackendErrors.message(error));
                 updateControls();
@@ -902,6 +909,7 @@ public final class CollabPanel extends JPanel implements SwingCollaborationAdapt
             }
             Fish fish = FishAdapter.toClient(detail.fish());
             infoPanel.setFish(fish);
+            photoPanel.setFish(fish);
             commentsPanel.setTitle("批注 · " + fish.chineseName());
             commentsPanel.setComments(fish.chineseName(), detail.comments());
             detailLoaded = true;
