@@ -19,7 +19,6 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.util.Map;
 
@@ -45,7 +44,7 @@ public final class LoginDialog extends JDialog {
         setResizable(false);
         buildUi();
         pack();
-        setSize(820, 500);
+        setSize(820, 470);
         setLocationRelativeTo(owner);
     }
 
@@ -112,7 +111,7 @@ public final class LoginDialog extends JDialog {
         greeting.setForeground(Theme.NAVY);
         greeting.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel subtitle = new JLabel("点击角色直接进入工作台，也可以手动输入账号和密码。");
+        JLabel subtitle = new JLabel("输入账号和密码，进入你的鱼类资料工作台。");
         subtitle.setFont(Theme.FONT);
         subtitle.setForeground(Theme.MUTED);
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -137,14 +136,6 @@ public final class LoginDialog extends JDialog {
         errorLabel.setFont(Theme.FONT_SMALL);
         errorLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel accounts = new JPanel(new GridLayout(1, 3, 8, 0));
-        accounts.setOpaque(false);
-        accounts.setAlignmentX(Component.LEFT_ALIGNMENT);
-        accounts.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-        accounts.add(accountButton("管理员", "admin", "admin123"));
-        accounts.add(accountButton("编辑员", "editor", "editor123"));
-        accounts.add(accountButton("访客", "viewer", "viewer123"));
-
         form.add(greeting);
         form.add(Box.createVerticalStrut(6));
         form.add(subtitle);
@@ -160,8 +151,6 @@ public final class LoginDialog extends JDialog {
         form.add(errorLabel);
         form.add(Box.createVerticalStrut(6));
         form.add(login);
-        form.add(Box.createVerticalStrut(20));
-        form.add(accounts);
 
         getRootPane().setDefaultButton(login);
         return form;
@@ -175,20 +164,6 @@ public final class LoginDialog extends JDialog {
         return label;
     }
 
-    private JButton accountButton(String label, String username, String password) {
-        JButton button = Theme.secondaryButton(label);
-        button.setFont(Theme.FONT_SMALL);
-        button.setBorder(BorderFactory.createEmptyBorder(7, 4, 7, 4));
-        button.setToolTipText("点击直接以" + label + "身份登录");
-        button.addActionListener(event -> {
-            usernameField.setText(username);
-            passwordField.setText(password);
-            errorLabel.setText(" ");
-            loginAs(username);
-        });
-        return button;
-    }
-
     private void attemptLogin(ActionEvent event) {
         String username = usernameField.getText().trim().toLowerCase();
         String password = new String(passwordField.getPassword());
@@ -197,14 +172,6 @@ public final class LoginDialog extends JDialog {
             errorLabel.setText("账号或密码不正确");
             passwordField.selectAll();
             passwordField.requestFocusInWindow();
-            return;
-        }
-        loginAs(account);
-    }
-
-    private void loginAs(String username) {
-        Account account = ACCOUNTS.get(username);
-        if (account == null) {
             return;
         }
         loginAs(account);
