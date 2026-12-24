@@ -35,3 +35,7 @@ $env:FISHSCIENCE_MYSQL_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'M
 .\build.bat
 java -cp 'out;data/mysql-jdbc/*' com.fishscience.server.MySqlIntegrationTest
 ```
+
+## 数据库图片
+
+已有安装可以执行 sql/mysql-photos.sql 增加图片表。来源、下载、导入和客户端读取见 [数据库图片说明](docs/DATABASE_PHOTOS.md)。

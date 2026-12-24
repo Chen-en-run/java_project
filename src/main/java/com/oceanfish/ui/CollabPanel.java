@@ -910,6 +910,11 @@ public final class CollabPanel extends JPanel implements SwingCollaborationAdapt
             Fish fish = FishAdapter.toClient(detail.fish());
             infoPanel.setFish(fish);
             photoPanel.setFish(fish);
+            requestClient.photo(requestedId).whenComplete((photo, photoError) -> SwingUtilities.invokeLater(() -> {
+                if (requestClient == client && token == detailToken && connected && photoError == null) {
+                    photo.ifPresent(photoPanel::setServerPhoto);
+                }
+            }));
             commentsPanel.setTitle("批注 · " + fish.chineseName());
             commentsPanel.setComments(fish.chineseName(), detail.comments());
             detailLoaded = true;

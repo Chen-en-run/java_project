@@ -10,6 +10,7 @@ import com.fishscience.auth.Role;
 import com.fishscience.exchange.FileBackupStore;
 import com.fishscience.persistence.FileStateRepository;
 import com.fishscience.persistence.MySqlDatabase;
+import com.fishscience.persistence.MySqlPhotoRepository;
 import com.fishscience.persistence.MySqlStateRepository;
 import com.fishscience.persistence.RepositoryState;
 import com.fishscience.persistence.StateRepository;
@@ -123,7 +124,9 @@ public final class BackendServerMain {
             SharedFishService service = new SharedFishService(repository, auth,
                     new FileBackupStore(options.directory().resolve("backups")), security, security::read);
             server = new BackendServer(new InetSocketAddress(options.host(), options.port()),
-                    service, auth, repository, ServerOptions.defaults());
+                    service, auth, repository, ServerOptions.defaults(),
+                    database == null ? (id, scientificName) -> java.util.Optional.empty()
+                            : new MySqlPhotoRepository(database));
         } catch (IOException | RuntimeException ex) {
             try { repository.close(); } catch (IOException cleanup) { ex.addSuppressed(cleanup); }
             throw ex;

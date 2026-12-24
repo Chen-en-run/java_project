@@ -3,6 +3,9 @@ package com.fishscience.client;
 import com.fishscience.auth.AuthenticatedUser;
 import com.fishscience.auth.SecurityEvent;
 import com.fishscience.model.Fish;
+import com.fishscience.model.FishPhoto;
+import com.fishscience.protocol.PhotoCodec;
+import java.util.Optional;
 import com.fishscience.persistence.StoredAuditEntry;
 import com.fishscience.protocol.CollaborationCodec;
 import com.fishscience.protocol.CommentsChangedEvent;
@@ -453,6 +456,10 @@ public final class BackendClient implements AutoCloseable {
 
     public CompletableFuture<FishDetail> get(String id) {
         return typed("GET", () -> List.of(id), PayloadCodec::readFishDetail);
+    }
+
+    public CompletableFuture<Optional<FishPhoto>> photo(String id) {
+        return typed("PHOTO", () -> List.of(id), PhotoCodec::decode);
     }
 
     public CompletableFuture<FishComparison> compare(String left, String right) {

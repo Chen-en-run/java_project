@@ -1,6 +1,9 @@
 package com.oceanfish.ui;
 
 import com.oceanfish.model.Fish;
+import com.fishscience.model.FishPhoto;
+import javax.swing.SwingWorker;
+import java.io.ByteArrayInputStream;
 
 import javax.imageio.ImageIO;
 import javax.swing.JPanel;
@@ -30,6 +33,7 @@ public final class PhotoPanel extends JPanel {
 
     private Fish fish;
     private BufferedImage image;
+    private String serverCredit;
 
     public PhotoPanel() {
         setOpaque(true);
@@ -40,6 +44,8 @@ public final class PhotoPanel extends JPanel {
     public void setFish(Fish fish) {
         this.fish = fish;
         this.image = null;
+        this.serverCredit = null;
+        setToolTipText(null);
         if (fish != null) {
             image = loadLocalPhoto(fish.id());
             if (image == null) {
@@ -47,6 +53,37 @@ public final class PhotoPanel extends JPanel {
             }
         }
         repaint();
+    }
+
+    public void setServerPhoto(FishPhoto photo) {
+        Fish selected = fish;
+        if (selected == null || !selected.id().equalsIgnoreCase(photo.fishId())
+                || !selected.scientificName().equals(photo.scientificName())) { return; }
+        new SwingWorker<BufferedImage, Void>() {
+            @Override
+            protected BufferedImage doInBackground() throws IOException {
+                return ImageIO.read(new ByteArrayInputStream(photo.content()));
+            }
+
+            @Override
+            protected void done() {
+                if (fish != selected) { return; }
+                try {
+                    BufferedImage decoded = get();
+                    if (decoded != null) {
+                        image = decoded;
+                        serverCredit = photo.author() + " · " + photo.license();
+                        setToolTipText(Theme.html(photo.caption() + " | " + serverCredit
+                                + " | " + photo.sourcePage() + " | " + photo.licenseUrl()));
+                        repaint();
+                    }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    System.err.println("读取服务器图片失败");
+                }
+            }
+        }.execute();
     }
 
     private static BufferedImage loadLocalPhoto(String id) {
@@ -122,7 +159,9 @@ public final class PhotoPanel extends JPanel {
 
         g2.setColor(Theme.MUTED);
         g2.setFont(Theme.FONT_SMALL);
-        if (image == null) {
+        if (serverCredit != null) {
+            g2.drawString(serverCredit, 18, height - 18);
+        } else if (image == null) {
             g2.drawString("将照片放入 photos/" + fish.id() + ".png 可替换示意图", 18, height - 18);
         }
         g2.dispose();

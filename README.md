@@ -96,7 +96,7 @@ backend.bat
 test.bat
 ```
 
-统一脚本重建后执行 16 个测试入口，任一失败立即返回非零退出码。其中 `SelfTest` 覆盖 10 组场景：角色权限、CSV 往返、重复编号拒绝、表单校验、查询/排序（未知体长始终最后）、统计、表格模型、服务层增删改查/导出/备份恢复、Socket 协议、客户端与演示服务器双人往返。统一验收结果（2026-12-18）：
+统一脚本重建后执行 17 个测试入口，任一失败立即返回非零退出码。其中 `SelfTest` 覆盖 10 组场景：角色权限、CSV 往返、重复编号拒绝、表单校验、查询/排序（未知体长始终最后）、统计、表格模型、服务层增删改查/导出/备份恢复、Socket 协议、客户端与演示服务器双人往返。统一验收结果（2026-12-18）：
 
 ```text
 SelfTest: 10 passed, 0 failed
@@ -141,7 +141,7 @@ F0001,大黄鱼,Larimichthys crocea,石首鱼科,近岸,80.0,分布于西北太�
 - 批注存放在 `data/comments.csv`，操作日志存放在 `data/audit.csv`；两者独立于标准八列，避免破坏文件格式。
 - 正式服务器状态保存在 `data/server/state.xml`，账号在 `data/server/accounts.properties`，备份在 `data/server/backups/`，安全日志在 `data/server/security.log`；这些运行文件已被 `.gitignore` 忽略。
 - 旧只读演示服务器共享数据使用同样的八列 CSV，通过 Base64 放入 DATA 消息传输。
-- 照片：应用内置 10 条种子资料的照片，本地资料页和正式共享详情页都会展示，并优先加载工作目录 `photos/` 下的 `<编号>.png`、`<编号>.jpg` 或 `<编号>.jpeg` 作为替换；没有照片时界面绘制占位图。内置照片来自 Wikimedia Commons，作者、许可与来源见 [docs/PHOTO_CREDITS.md](docs/PHOTO_CREDITS.md)。照片只在本地显示，正式共享资料不传输图片。
+- 照片：应用内置 10 条种子资料的照片，本地资料页和正式共享详情页都会展示，并优先加载工作目录 `photos/` 下的 `<编号>.png`、`<编号>.jpg` 或 `<编号>.jpeg` 作为替换；没有照片时界面绘制占位图。内置照片来自 Wikimedia Commons，作者、许可与来源见 [docs/PHOTO_CREDITS.md](docs/PHOTO_CREDITS.md)。正式 MySQL 协作页可读取数据库图片与来源署名，入库步骤见 [数据库图片说明](docs/DATABASE_PHOTOS.md)。
 
 ## 4. 代码结构
 

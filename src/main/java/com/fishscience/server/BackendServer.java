@@ -7,6 +7,8 @@ import com.fishscience.auth.SessionCredentials;
 import com.fishscience.exchange.FishCsvCodec;
 import com.fishscience.persistence.RepositoryState;
 import com.fishscience.persistence.StateRepository;
+import com.fishscience.persistence.PhotoRepository;
+import com.fishscience.protocol.PhotoCodec;
 import com.fishscience.protocol.FrameReader;
 import com.fishscience.protocol.CollaborationCodec;
 import com.fishscience.protocol.DataChangedEvent;
@@ -56,6 +58,7 @@ public final class BackendServer implements AutoCloseable {
     private final SharedFishService service;
     private final AuthService authentication;
     private final StateRepository repository;
+    private final PhotoRepository photos;
     private final ServerOptions options;
     private final Semaphore slots;
     // 提交、事件入队与订阅切换共享顺序；读请求不持有此锁。
@@ -75,6 +78,12 @@ public final class BackendServer implements AutoCloseable {
 
     public BackendServer(InetSocketAddress address, SharedFishService service, AuthService authentication,
                          StateRepository repository, ServerOptions options) {
+        this(address, service, authentication, repository, options, (id, scientificName) -> java.util.Optional.empty());
+    }
+
+    public BackendServer(InetSocketAddress address, SharedFishService service, AuthService authentication,
+                         StateRepository repository, ServerOptions options, PhotoRepository photos) {
+        this.photos = Objects.requireNonNull(photos, "photos");
         this.address = Objects.requireNonNull(address, "address");
         this.service = Objects.requireNonNull(service, "service");
         this.authentication = Objects.requireNonNull(authentication, "authentication");
@@ -391,6 +400,11 @@ public final class BackendServer implements AutoCloseable {
                 case "GET" -> {
                     count(arguments, 1);
                     yield PayloadCodec.fishDetail(service.get(session, arguments.get(0)));
+                }
+                case "PHOTO" -> {
+                    count(arguments, 1);
+                    var detail = service.get(session, arguments.get(0));
+                    yield PhotoCodec.encode(photos.find(detail.fish().getId(), detail.fish().getScientificName()));
                 }
                 case "COMPARE" -> {
                     count(arguments, 2);

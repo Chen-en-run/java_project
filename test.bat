@@ -16,6 +16,7 @@ for %%T in (
     com.fishscience.protocol.NetworkProtocolTest
     com.fishscience.client.BackendClientTest
     com.fishscience.server.ServerResourceTest
+    com.fishscience.server.PhotoStorageTest
     com.fishscience.server.BackendNetworkTest
     com.fishscience.client.CollaborationClientTest
     com.fishscience.server.BroadcastResourceTest
